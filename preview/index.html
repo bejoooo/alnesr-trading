@@ -1529,9 +1529,18 @@ async function restoreBusinessBackup(){
   return true;
  };
  try{
+  const storageBucket=client.storage.from("product-images");
   for(const image of images){
    const bytes=base64ToBytes(image.data);
-   const {error}=await client.storage.from("product-images").upload(image.path,new Blob([bytes],{type:image.type}),{contentType:image.type,upsert:false});
+   const {data:existing,error:downloadError}=await storageBucket.download(image.path);
+   if(!downloadError&&existing){
+    const existingBytes=new Uint8Array(await existing.arrayBuffer());
+    if(existingBytes.length!==bytes.length||existingBytes.some((value,index)=>value!==bytes[index]))throw new Error("يوجد ملف مختلف بالفعل في مسار إحدى صور النسخة؛ أوقفنا الاستعادة دون استبدال الملف الموجود.");
+    continue;
+   }
+   const notFound=downloadError&&(String(downloadError.statusCode)==="404"||/object not found|not found/i.test(String(downloadError.message||"")));
+   if(downloadError&&!notFound)throw downloadError;
+   const {error}=await storageBucket.upload(image.path,new Blob([bytes],{type:image.type}),{contentType:image.type,upsert:false});
    if(error)throw error;
    uploaded.push(image.path);
   }
