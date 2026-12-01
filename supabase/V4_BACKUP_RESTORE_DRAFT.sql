@@ -424,7 +424,7 @@ begin
   end if;
 
   return jsonb_build_object('restored',true,'business_id',p_business_id,
-    'tables',to_jsonb(required_tables));
+    'tables',to_jsonb(required_tables) || case when v_backup_version='alnesr-business-backup-v4' then jsonb_build_array('operation_counters') else '[]'::jsonb end);
 end;
 $function$
 ,false)
