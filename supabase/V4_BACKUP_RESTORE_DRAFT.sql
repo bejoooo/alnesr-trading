@@ -103,7 +103,7 @@ begin
            'purchase_invoice','sales_invoice','sales_return','purchase_return',
            'party','payment','cash_transaction','expense','treasury_transfer','stock_movement'
          )
-         or jsonb_typeof(c.value->'last_number') is distinct from 'number'
+         or jsonb_typeof(c.value->'last_number') not in ('number','string')
          or not coalesce(c.value->>'last_number' ~ '^(0|[1-9][0-9]*)
 
   -- Use the same per-business lock as reset_business_data.
