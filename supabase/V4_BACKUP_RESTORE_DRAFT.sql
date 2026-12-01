@@ -21,7 +21,12 @@ BEGIN
   END IF;
 
   SELECT COALESCE(
-    jsonb_agg(to_jsonb(c) ORDER BY c.operation_type),
+    jsonb_agg(jsonb_build_object(
+      'business_id',c.business_id,
+      'operation_type',c.operation_type,
+      'last_number',c.last_number::text,
+      'updated_at',c.updated_at
+    ) ORDER BY c.operation_type),
     '[]'::jsonb
   )
   INTO v_rows
