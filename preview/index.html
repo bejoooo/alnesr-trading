@@ -1427,7 +1427,7 @@ async function exportProductImages(productsRows){
    const {data,error}=await bucket.list(dir,{limit:1000,offset,sortBy:{column:"name",order:"asc"}});
    if(error)throw error;
    for(const item of (data||[])){
-    if(item.id===null&&item.metadata===null)queue.push(dir+"/"+item.name);
+    if(!item.metadata)queue.push(dir+"/"+item.name);
     else paths.push(dir+"/"+item.name);
    }
    if(!data||data.length<1000)break;
