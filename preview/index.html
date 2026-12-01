@@ -1469,7 +1469,7 @@ async function exportBusinessBackup(){
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="AlNesr_Backup_"+today()+".json";
   document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  message("globalMessage","تم تنزيل نسخة بيانات النشاط، وتشمل "+images.length+" صورة منتج. احتفظ بها في مكان آمن.");
+  message("globalMessage","تم تنزيل نسخة بيانات النشاط، وتشمل "+images.length+" ملف صورة. احتفظ بها في مكان آمن.");
  }catch(e){fail(e);}
 }
 async function restoreBusinessBackup(){
@@ -1480,7 +1480,7 @@ async function restoreBusinessBackup(){
  let backup;
  try{backup=JSON.parse(await file.text());}catch(e){return message("globalMessage","الملف ليس JSON صالحًا.");}
  if(!["alnesr-business-backup-v2","alnesr-business-backup-v3","alnesr-business-backup-v4"].includes(backup?.format_version)||backup?.business_id!==activeBusinessId||!backup.tables||typeof backup.tables!=="object")return message("globalMessage","النسخة لا تخص هذا النشاط أو إصدارها غير مدعوم.");
- const requiredTables=["products","parties","purchase_invoices","purchase_items","purchase_invoice_cost_snapshots","sales_invoices","sales_items","sales_returns","sales_return_items","payments","stock_movements","stock_adjustment_cost_snapshots","cash_transactions","expenses","business_settings",...(backup.format_version==="alnesr-business-backup-v3"?["purchase_returns","purchase_return_items","customer_credit_ledger","treasury_transfers"]:[])];
+ const requiredTables=["products","parties","purchase_invoices","purchase_items","purchase_invoice_cost_snapshots","sales_invoices","sales_items","sales_returns","sales_return_items","payments","stock_movements","stock_adjustment_cost_snapshots","cash_transactions","expenses","business_settings",...(["alnesr-business-backup-v3","alnesr-business-backup-v4"].includes(backup.format_version)?["purchase_returns","purchase_return_items","customer_credit_ledger","treasury_transfers"]:[])];
  if(requiredTables.some(name=>!Array.isArray(backup.tables[name]))||(backup.tables.audit_log!==undefined&&!Array.isArray(backup.tables.audit_log))||(backup.format_version==="alnesr-business-backup-v4"&&!Array.isArray(backup.tables.operation_counters)))return message("globalMessage","النسخة ناقصة أو تحتوي جداول بصيغة غير صالحة.");
  const images=backup.images??[];
  if(!Array.isArray(images))return message("globalMessage","قائمة صور النسخة غير صالحة.");
