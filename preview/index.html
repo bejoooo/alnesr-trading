@@ -1435,6 +1435,8 @@ async function exportProductImages(productsRows){
   }
  }
  const uniquePaths=[...new Set(paths)].filter(path=>path.startsWith(activeBusinessId+"/"));
+ const requiredPaths=new Set((productsRows||[]).map(p=>p.image_path).filter(Boolean));
+ if([...requiredPaths].some(path=>!uniquePaths.includes(path)))throw new Error("إحدى صور المنتجات المرتبطة غير ظاهرة في قائمة ملفات التخزين؛ أُوقف التصدير لحماية النسخة من الصور الناقصة.");
  if(!uniquePaths.length)return [];
  const {data,error}=await bucket.createSignedUrls(uniquePaths,3600);
  if(error)throw error;
@@ -1511,7 +1513,8 @@ async function restoreBusinessBackup(){
  if(backup.format_version==="alnesr-business-backup-v4"){
   const seenCounters=new Set(),allowedCounters=new Set(["purchase_invoice","sales_invoice","sales_return","purchase_return","party","payment","cash_transaction","expense","treasury_transfer","stock_movement"]);
   for(const counter of backup.tables.operation_counters){
-   if(!counter||counter.business_id!==activeBusinessId||!allowedCounters.has(counter.operation_type)||seenCounters.has(counter.operation_type)||!Number.isSafeInteger(Number(counter.last_number))||Number(counter.last_number)<0) return message("globalMessage","عدادات العمليات في النسخة غير صالحة.");
+   const counterValue=String(counter?.last_number??"");
+   if(!counter||counter.business_id!==activeBusinessId||!allowedCounters.has(counter.operation_type)||seenCounters.has(counter.operation_type)||! /^(0|[1-9][0-9]*)$/.test(counterValue)||counterValue.length>19||(counterValue.length===19&&counterValue>"9223372036854775807")) return message("globalMessage","عدادات العمليات في النسخة غير صالحة.");
    seenCounters.add(counter.operation_type);
   }
  }
