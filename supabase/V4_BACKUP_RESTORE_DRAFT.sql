@@ -399,6 +399,18 @@ begin
   end loop;
 
   if v_backup_version='alnesr-business-backup-v4' then
+    -- Serialize against next_operation_code for every supported counter type.
+    for tbl in
+      select x.operation_type
+      from unnest(array[
+        'purchase_invoice','sales_invoice','sales_return','purchase_return',
+        'party','payment','cash_transaction','expense','treasury_transfer','stock_movement'
+      ]::text[]) as x(operation_type)
+      order by x.operation_type
+    loop
+      perform pg_advisory_xact_lock(hashtextextended(p_business_id::text||':'||tbl,0));
+    end loop;
+
     insert into public.operation_counters(business_id,operation_type,last_number,updated_at)
     select
       (c.value->>'business_id')::uuid,
@@ -407,8 +419,8 @@ begin
       coalesce(nullif(c.value->>'updated_at','')::timestamptz,now())
     from jsonb_array_elements(p_backup->'tables'->'operation_counters') as c(value)
     on conflict (business_id,operation_type) do update
-      set last_number=greatest(public.operation_counters.last_number,excluded.last_number),
-          updated_at=greatest(public.operation_counters.updated_at,excluded.updated_at);
+      set last_number=greatest(operation_counters.last_number,excluded.last_number),
+          updated_at=greatest(operation_counters.updated_at,excluded.updated_at);
   end if;
 
   return jsonb_build_object('restored',true,'business_id',p_business_id,
