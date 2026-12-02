@@ -69,7 +69,8 @@ def main() -> int:
     output = Path(args.output).expanduser()
     if output.exists():
         parser.error(f"Output directory already exists: {output}")
-    output.mkdir(parents=True, exist_ok=False)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.mkdir(exist_ok=False)
 
     headers = {"apikey": service_key, "Authorization": f"Bearer {service_key}"}
     bucket_encoded = urllib.parse.quote(args.bucket, safe="")
