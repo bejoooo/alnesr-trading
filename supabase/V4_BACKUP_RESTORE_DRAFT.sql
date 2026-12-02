@@ -5,6 +5,45 @@
 begin;
 set local search_path = pg_catalog, public, storage;
 
+-- Fail closed when a future business-owned table is added but not registered here.
+-- business_members is intentionally excluded: membership/auth data is not part of a business-data restore.
+CREATE OR REPLACE FUNCTION public.assert_business_backup_schema()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_uncovered text[];
+BEGIN
+  SELECT array_agg(c.table_name ORDER BY c.table_name)
+    INTO v_uncovered
+  FROM information_schema.columns c
+  JOIN information_schema.tables t
+    ON t.table_schema=c.table_schema AND t.table_name=c.table_name
+  WHERE c.table_schema='public'
+    AND c.column_name='business_id'
+    AND t.table_type='BASE TABLE'
+    AND c.table_name <> 'business_members'
+    AND c.table_name <> ALL (ARRAY[
+      'audit_log','business_settings','cash_transactions','customer_credit_ledger',
+      'expenses','operation_counters','parties','payments','products',
+      'purchase_invoice_cost_snapshots','purchase_invoices','purchase_items',
+      'purchase_return_items','purchase_returns','sales_invoices','sales_items',
+      'sales_return_items','sales_returns','stock_adjustment_cost_snapshots',
+      'stock_movements','treasury_transfers'
+    ]::text[]);
+
+  IF v_uncovered IS NOT NULL THEN
+    RAISE EXCEPTION 'Backup coverage incomplete; unregistered business tables: %',
+      array_to_string(v_uncovered, ', ');
+  END IF;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.assert_business_backup_schema() FROM PUBLIC, anon, authenticated;
+
+
 -- Prerequisites: all new tables/columns, helper triggers, and views must exist.
 do $preflight$
 declare
@@ -42,6 +81,8 @@ begin
   if v_missing is not null then
     raise exception 'Missing restore dependency tables: %', array_to_string(v_missing, ', ');
   end if;
+
+  PERFORM public.assert_business_backup_schema();
 
   if exists (
     select 1
@@ -83,6 +124,8 @@ AS $function$
 DECLARE
   v_rows jsonb;
 BEGIN
+  PERFORM public.assert_business_backup_schema();
+
   IF auth.uid() IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.business_members m
     WHERE m.business_id=p_business_id AND m.user_id=auth.uid()
@@ -145,6 +188,8 @@ begin
   ) then
     raise exception 'استعادة النسخة الاحتياطية متاحة لمالك النشاط فقط';
   end if;
+
+  perform public.assert_business_backup_schema();
 
   if jsonb_typeof(p_backup) is distinct from 'object'
      or p_backup->>'business_id' is distinct from p_business_id::text
