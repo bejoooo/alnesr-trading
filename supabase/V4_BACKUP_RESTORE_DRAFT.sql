@@ -651,6 +651,7 @@ commit;
 -- * verify restore serializes with concurrent next_operation_code calls.
 -- * verify missing legacy unit_price is recovered from the matching sales_items row.
 -- * verify legacy status/posted_at, stock_bucket, and account_method defaults.
+-- * verify V2 missing supplier_credit_applied_total and customer_credit_applied_total receive zero, while explicit values are preserved.
 -- * verify wrong business, unknown/null version, non-empty business, missing references, and missing images fail closed.
 -- * verify transaction rollback leaves the target empty after any injected error.
 -- This file has not been executed on Test or Production.
