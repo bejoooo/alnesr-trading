@@ -124,8 +124,6 @@ AS $function$
 DECLARE
   v_rows jsonb;
 BEGIN
-  PERFORM public.assert_business_backup_schema();
-
   IF auth.uid() IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.business_members m
     WHERE m.business_id=p_business_id AND m.user_id=auth.uid()
@@ -133,6 +131,8 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'تصدير عدادات العمليات متاح لمالك النشاط فقط';
   END IF;
+
+  PERFORM public.assert_business_backup_schema();
 
   SELECT COALESCE(
     jsonb_agg(jsonb_build_object(
