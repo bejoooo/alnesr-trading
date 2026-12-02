@@ -74,10 +74,10 @@ run_dump "migration-history-data.sql" --schema supabase_migrations \
 
 AUTH_USERS="not found in data.sql — separate Auth export/review required"
 AUTH_IDENTITIES="not found in data.sql — separate Auth export/review required"
-if grep -Eiq 'COPY[[:space:]]+auth\.users|INSERT[[:space:]]+INTO[[:space:]]+auth\.users' "$WORK_DIR/data.sql"; then
+if grep -Eiq 'COPY[[:space:]]+"?auth"?\."?users"?|INSERT[[:space:]]+INTO[[:space:]]+"?auth"?\."?users"?' "$WORK_DIR/data.sql"; then
   AUTH_USERS="found in data.sql"
 fi
-if grep -Eiq 'COPY[[:space:]]+auth\.identities|INSERT[[:space:]]+INTO[[:space:]]+auth\.identities' "$WORK_DIR/data.sql"; then
+if grep -Eiq 'COPY[[:space:]]+"?auth"?\."?identities"?|INSERT[[:space:]]+INTO[[:space:]]+"?auth"?\."?identities"?' "$WORK_DIR/data.sql"; then
   AUTH_IDENTITIES="found in data.sql"
 fi
 
