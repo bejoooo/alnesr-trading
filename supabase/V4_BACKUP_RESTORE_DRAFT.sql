@@ -41,7 +41,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.assert_business_backup_schema() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.assert_business_backup_schema() FROM PUBLIC, anon, authenticated, service_role;
 
 
 -- Prerequisites: all new tables/columns, helper triggers, and views must exist.
