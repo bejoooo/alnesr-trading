@@ -100,7 +100,7 @@ tar -czf "$ARCHIVE_TMP" -C "$WORK_DIR" \
 
 read -r -s -p "Choose an encryption passphrase for the backup archive: " BACKUP_PASSPHRASE
 echo
-if [[ \${#BACKUP_PASSPHRASE} -lt 16 ]]; then
+if [[ ${#BACKUP_PASSPHRASE} -lt 16 ]]; then
   echo "Use a passphrase of at least 16 characters." >&2
   exit 1
 fi
