@@ -450,6 +450,28 @@ begin
         select * from jsonb_populate_recordset(null::public.audit_log,p_backup->'tables'->tbl)
         on conflict (id) do nothing;
       end if;
+    elsif tbl='purchase_invoices' then
+      -- V2 backups predate supplier-credit application; only a missing key gets the historical default.
+      select coalesce(jsonb_agg(
+        case when value ? 'supplier_credit_applied_total' then value
+             else value || jsonb_build_object('supplier_credit_applied_total',0) end
+      ),'[]'::jsonb) into v_rows
+      from jsonb_array_elements(p_backup->'tables'->tbl) as x(value);
+      if jsonb_array_length(v_rows)>0 then
+        insert into public.purchase_invoices
+        select * from jsonb_populate_recordset(null::public.purchase_invoices,v_rows);
+      end if;
+    elsif tbl='sales_invoices' then
+      -- V2 backups predate customer-credit application; only a missing key gets the historical default.
+      select coalesce(jsonb_agg(
+        case when value ? 'customer_credit_applied_total' then value
+             else value || jsonb_build_object('customer_credit_applied_total',0) end
+      ),'[]'::jsonb) into v_rows
+      from jsonb_array_elements(p_backup->'tables'->tbl) as x(value);
+      if jsonb_array_length(v_rows)>0 then
+        insert into public.sales_invoices
+        select * from jsonb_populate_recordset(null::public.sales_invoices,v_rows);
+      end if;
     elsif tbl='expenses' then
       select coalesce(jsonb_agg(value || jsonb_build_object(
         'status',coalesce(nullif(value->>'status',''),'posted')
