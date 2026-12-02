@@ -35,12 +35,25 @@
 
 يمكن تمرير رابط اتصال Production مباشرةً إلى `--remote`؛ لا يتطلب ذلك تشغيل قاعدة Supabase محلية أو تنفيذ `supabase start`. قد يحتاج CLI إلى Docker لتشغيل أداة `pg_dump` داخل حاوية، لكن هذا لا يعني إنشاء قاعدة محلية أو استعادتها. خزّن رابط الاتصال وكلمة المرور في متغيرات بيئة مؤقتة ولا تضعها داخل ملف أو سجل Git.
 
-بعد التحقق من الإصدار والاتصال، تكون ملفات التصدير المقصودة:
+أضفت سكربتًا مبدئيًا في `scripts/vivolt-database-backup.sh` ليجمع ملفات التصدير في حزمة مضغوطة ومشفرة. يشترط Supabase CLI وDocker Engine وOpenSSL؛ Docker هنا لتشغيل أداة `pg_dump` فقط، وليس لتشغيل قاعدة Supabase محلية.
 
+تشغيله من جذر نسخة المستودع:
+```bash
+bash scripts/vivolt-database-backup.sh
+```
+
+سيطلب السكربت رابط اتصال قاعدة البيانات في إدخال مخفي، ويتحقق من وجود معرّف مشروع VIVOLT في الرابط، ثم يطلب مجلد إخراج جديدًا خارج Git، وينفّذ التصديرات التالية على الهدف البعيد فقط:
 - `roles.sql`: الأدوار.
 - `schema.sql`: مخطط قاعدة البيانات.
-- `data.sql`: البيانات.
-- `migration-history-schema.sql` و`migration-history-data.sql`: سجل الترحيلات منفصلًا.
+- `data.sql`: بيانات قاعدة البيانات.
+- `migration-history-schema.sql` و`migration-history-data.sql`: سجل الترحيلات.
+- `MANIFEST.txt` وسجلات الأوامر: أحجام الملفات وSHA-256 ونتائج فحص Auth.
+
+في النهاية يطلب كلمة مرور تشفير لا تقل عن 16 حرفًا، وينشئ `database-backup.tar.gz.enc` ويتحقق من إمكانية قراءة الأرشيف المشفر. احتفظ بكلمة المرور في مكان منفصل؛ فقدانها يعني فقدان القدرة على فك النسخة. لا يطبع السكربت رابط الاتصال أو كلمة المرور.
+
+مهم: السكربت لم يُشغّل بعد على جهازك، لذلك لا توجد نسخة فعلية منشأة حتى الآن. كما أن فحص وجود `auth.users` و`auth.identities` داخل `data.sql` يسجل النتيجة فقط؛ إذا لم يجدهما، يجب استكمال تصدير Auth المنفصل قبل اعتبار نسخة النظام مكتملة.
+
+
 
 الأوامر المرجعية الحديثة:
 
@@ -91,7 +104,7 @@ supabase db dump --remote="$DATABASE_URL" --schema supabase_migrations --data-on
 
 أضفت سكربتًا مبدئيًا في `scripts/vivolt-storage-backup.py` على فرع `backup-v4-draft`. يستخدم Storage API مباشرةً ولا يحتاج تشغيل قاعدة بيانات محلية أو تثبيت مكتبات Python إضافية. هذا السكربت ينزّل الملفات فقط ولا يرفع أو يحذف أي شيء.
 
-تشغيله من WSL/Linux بعد مراجعة السكربت:
+تشغيل سكربت Storage من WSL/Linux بعد تنزيل/تحديث نسخة المستودع التي تحتوي الملف:
 ```bash
 export SUPABASE_URL="https://hxwcjbmlxbqrurrmjbpf.supabase.co"
 read -rsp "Supabase service_role key: " SUPABASE_SERVICE_ROLE_KEY; echo
