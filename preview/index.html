@@ -1438,9 +1438,13 @@ async function exportProductImages(productsRows){
  const requiredPaths=new Set((productsRows||[]).map(p=>p.image_path).filter(Boolean));
  if([...requiredPaths].some(path=>!uniquePaths.includes(path)))throw new Error("إحدى صور المنتجات المرتبطة غير ظاهرة في قائمة ملفات التخزين؛ أُوقف التصدير لحماية النسخة من الصور الناقصة.");
  if(!uniquePaths.length)return [];
- const {data,error}=await bucket.createSignedUrls(uniquePaths,3600);
- if(error)throw error;
- const signed=new Map((data||[]).map(x=>[x.path,x.signedUrl]));
+ const signed=new Map();
+ for(let offset=0;offset<uniquePaths.length;offset+=100){
+  const batch=uniquePaths.slice(offset,offset+100);
+  const {data,error}=await bucket.createSignedUrls(batch,3600);
+  if(error)throw error;
+  for(const item of (data||[]))if(item?.path&&item?.signedUrl)signed.set(item.path,item.signedUrl);
+ }
  const images=[];
  for(const path of uniquePaths){
   const url=signed.get(path);
