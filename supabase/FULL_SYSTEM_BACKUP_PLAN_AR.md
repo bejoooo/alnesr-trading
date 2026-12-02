@@ -6,11 +6,11 @@
 
 - Supabase project ref: `hxwcjbmlxbqrurrmjbpf`
 - المنطقة: `eu-west-1`
-- قاعدة البيانات: 26 جدولًا في `public`، و59 دالة، و17 trigger، و35 سياسة RLS، و5 extensions. من الجداول العامة 3 جداول مساعدة/اختبار قديمة بلا `business_id`؛ لا تُحذف وتبقى ضمن نسخة النظام الكاملة.
+- قاعدة البيانات: 26 جدولًا في `public`، و59 دالة، و17 trigger، و35 سياسة RLS. الإضافات المثبتة حاليًا: `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, `uuid-ossp`. من الجداول العامة 3 جداول مساعدة/اختبار قديمة بلا `business_id`؛ لا تُحذف وتبقى ضمن نسخة النظام الكاملة.
 - حجم قاعدة البيانات وقت الجرد: نحو 16.7 MB؛ هذا تقدير لحجم قاعدة PostgreSQL وليس حجم ملف التصدير النهائي.
 - سجل Supabase migrations: 119 ترحيلًا، وآخر إصدار مسجل `20261126044325`.
 - Auth: مستخدم واحد وهوية واحدة. لا تُدرج بيانات تعريف شخصية في سجلات النسخ أو Git.
-- Storage: حاوية خاصة واحدة `product-images` وبها ملفان وقت الجرد، بحجم إجمالي يقارب 0.75 MB. لا تُدرج بيانات تعريف شخصية في سجلات النسخ أو Git.
+- Storage: حاوية خاصة واحدة `product-images`، حد الملف 5 MB، والأنواع المسموحة JPEG/PNG/WebP؛ بها ملفان وقت الجرد بحجم إجمالي 786,834 بايت. يجب إعادة إنشاء إعدادات الحاوية نفسها عند الاستعادة.
 - `operation_counters`: 9 صفوف وقت الجرد؛ يجب تضمينها في نسخة بيانات النشاط v4 حتى لا تتراجع أرقام العمليات.
 - Edge Functions: لا توجد دوال منشورة وقت الجرد.
 - GitHub: المصدر البرمجي الأساسي في `bejoooo/alnesr-trading`. فرع `backup-v4-draft` تحضيري فقط ولا يُدمج في `main` الآن.
@@ -160,10 +160,10 @@ unset SUPABASE_SERVICE_ROLE_KEY
 
 ## 7) حالة التجهيز الحالية
 
-- `scripts/vivolt-database-backup.sh`: أُنشئ وفُحصت صياغته بواسطة `bash -n`. لم يُشغّل على Production بعد.
-- `scripts/vivolt-storage-backup.py`: أُنشئ وفُحصت صياغته بواسطة `python3 -m py_compile`. لم يُشغّل باستخدام مفاتيح المشروع بعد.
-- `scripts/vivolt-github-backup.sh`: أُنشئ؛ لم يُختبر تنزيله من جهاز المستخدم بعد.
-- `scripts/vivolt-encrypt-folder.sh`: أُنشئ وفُحصت صياغته بواسطة `bash -n`.
+- `scripts/vivolt-database-backup.sh`: أُنشئ واجتاز فحص Bash syntax. لم يُشغّل على Production بعد.
+- `scripts/vivolt-storage-backup.py`: أُنشئ واجتاز فحص Python syntax. لم يُشغّل باستخدام مفتاح المشروع بعد.
+- `scripts/vivolt-github-backup.sh`: أُنشئ واجتاز فحص Bash syntax. لم يُختبر تنزيله من جهاز المستخدم بعد.
+- `scripts/vivolt-encrypt-folder.sh`: أُنشئ واجتاز فحص Bash syntax. لا يحذف مجلد المصدر.
 - مسودة استعادة بيانات التطبيق v4 ما زالت غير منفذة وغير مختبرة على قاعدة اختبار؛ لا تستخدمها للاستعادة الآن.
 - لا توجد حتى الآن حزمة Backup فعلية تم إنشاؤها على جهاز المستخدم، ولا يوجد اختبار استعادة ناجح.
 
