@@ -1478,13 +1478,14 @@ async function exportBusinessBackup(){
  }catch(e){fail(e);}
 }
 async function restoreBusinessBackup(){
- const member=memberships.find(x=>x.business_id===activeBusinessId),file=$("backupFile").files?.[0];
+ const restoreBusinessId=activeBusinessId;
+ const member=memberships.find(x=>x.business_id===restoreBusinessId),file=$("backupFile").files?.[0];
  if(member?.role!=="owner")return message("globalMessage","استعادة النسخة الاحتياطية متاحة لمالك النشاط فقط.");
  if(!file)return message("globalMessage","اختر ملف النسخة الاحتياطية أولًا.");
  if(file.size>100*1024*1024)return message("globalMessage","حجم الملف أكبر من الحد المسموح (100 ميجابايت).");
  let backup;
  try{backup=JSON.parse(await file.text());}catch(e){return message("globalMessage","الملف ليس JSON صالحًا.");}
- if(!["alnesr-business-backup-v2","alnesr-business-backup-v3","alnesr-business-backup-v4"].includes(backup?.format_version)||backup?.business_id!==activeBusinessId||!backup.tables||typeof backup.tables!=="object")return message("globalMessage","النسخة لا تخص هذا النشاط أو إصدارها غير مدعوم.");
+ if(!["alnesr-business-backup-v2","alnesr-business-backup-v3","alnesr-business-backup-v4"].includes(backup?.format_version)||backup?.business_id!==restoreBusinessId||!backup.tables||typeof backup.tables!=="object")return message("globalMessage","النسخة لا تخص هذا النشاط أو إصدارها غير مدعوم.");
  const requiredTables=["products","parties","purchase_invoices","purchase_items","purchase_invoice_cost_snapshots","sales_invoices","sales_items","sales_returns","sales_return_items","payments","stock_movements","stock_adjustment_cost_snapshots","cash_transactions","expenses","business_settings",...(["alnesr-business-backup-v3","alnesr-business-backup-v4"].includes(backup.format_version)?["purchase_returns","purchase_return_items","customer_credit_ledger","treasury_transfers"]:[])];
  if(requiredTables.some(name=>!Array.isArray(backup.tables[name]))||(backup.tables.audit_log!==undefined&&!Array.isArray(backup.tables.audit_log))||(backup.format_version==="alnesr-business-backup-v4"&&!Array.isArray(backup.tables.operation_counters)))return message("globalMessage","النسخة ناقصة أو تحتوي جداول بصيغة غير صالحة.");
  const images=backup.images??[];
@@ -1496,14 +1497,14 @@ async function restoreBusinessBackup(){
    if(!product||typeof product.id!=="string")throw new Error("بيانات أحد المنتجات في النسخة غير صالحة.");
    if(!product.image_path)continue;
    const parts=product.image_path.split("/");
-   if(parts.length!==3||parts[0]!==activeBusinessId||parts[1]!==product.id||!new RegExp("^"+uuid+"\\.(jpg|png|webp)$","i").test(parts[2]))throw new Error("مسار صورة أحد المنتجات لا يطابق النشاط والمنتج.");
+   if(parts.length!==3||parts[0]!==restoreBusinessId||parts[1]!==product.id||!new RegExp("^"+uuid+"\\.(jpg|png|webp)$","i").test(parts[2]))throw new Error("مسار صورة أحد المنتجات لا يطابق النشاط والمنتج.");
    if(productPaths.has(product.image_path))throw new Error("لا يمكن ربط أكثر من منتج بمسار الصورة نفسه.");
    productPaths.add(product.image_path);
   }
   for(const image of images){
    if(!image||typeof image.path!=="string"||seenPaths.has(image.path)||!["image/jpeg","image/png","image/webp"].includes(image.type)||typeof image.data!=="string")throw new Error("ملف النسخة يحتوي صورة غير صالحة أو مكررة.");
    const safeParts=image.path.split("/");
-   if(safeParts.length<3||safeParts[0]!==activeBusinessId||safeParts.some(part=>!part||part==="."||part==="..")||!new RegExp("^"+uuid+"\\.(jpg|png|webp)$","i").test(safeParts[safeParts.length-1]))throw new Error("مسار إحدى الصور غير صالح أو لا يخص هذا النشاط.");
+   if(safeParts.length<3||safeParts[0]!==restoreBusinessId||safeParts.some(part=>!part||part==="."||part==="..")||!new RegExp("^"+uuid+"\\.(jpg|png|webp)$","i").test(safeParts[safeParts.length-1]))throw new Error("مسار إحدى الصور غير صالح أو لا يخص هذا النشاط.");
    if(productPaths.has(image.path)){
     const linkedProduct=productRows.find(p=>p.image_path===image.path);
     if(!linkedProduct)throw new Error("صورة المنتج غير مرتبطة بالمنتج الصحيح.");
@@ -1519,7 +1520,7 @@ async function restoreBusinessBackup(){
   const seenCounters=new Set(),allowedCounters=new Set(["purchase_invoice","sales_invoice","sales_return","purchase_return","party","payment","cash_transaction","expense","treasury_transfer","stock_movement"]);
   for(const counter of backup.tables.operation_counters){
    const counterValue=String(counter?.last_number??"");
-   if(!counter||counter.business_id!==activeBusinessId||!allowedCounters.has(counter.operation_type)||seenCounters.has(counter.operation_type)||! /^(0|[1-9][0-9]*)$/.test(counterValue)||counterValue.length>19||(counterValue.length===19&&counterValue>"9223372036854775807")) return message("globalMessage","عدادات العمليات في النسخة غير صالحة.");
+   if(!counter||counter.business_id!==restoreBusinessId||!allowedCounters.has(counter.operation_type)||seenCounters.has(counter.operation_type)||! /^(0|[1-9][0-9]*)$/.test(counterValue)||counterValue.length>19||(counterValue.length===19&&counterValue>"9223372036854775807")) return message("globalMessage","عدادات العمليات في النسخة غير صالحة.");
    seenCounters.add(counter.operation_type);
   }
  }
@@ -1553,13 +1554,24 @@ async function restoreBusinessBackup(){
   const clean=await cleanupUploaded();
   return message("globalMessage",clean?"تعذر تجهيز صور النسخة؛ لم تتم الاستعادة. "+(e.message||""):"تعذر تجهيز الصور وفشل تنظيف بعض الملفات المؤقتة. لم تتم استعادة بيانات النشاط؛ تواصل مع الدعم قبل إعادة المحاولة.");
  }
+ if(activeBusinessId!==restoreBusinessId){
+  const clean=await cleanupUploaded();
+  return message("globalMessage",clean?"تغيّر النشاط المحدد أثناء تجهيز الصور؛ أوقفنا الاستعادة قبل إرسال البيانات. لم تتم استعادة بيانات النشاط.":"تغيّر النشاط المحدد أثناء تجهيز الصور، وتعذر تنظيف بعض الصور المؤقتة. لم تتم استعادة بيانات النشاط؛ لا تعِد المحاولة قبل مراجعة الملفات.");
+ }
  message("globalMessage","تم تجهيز الصور. جارٍ استعادة بيانات النشاط والتحقق من العلاقات...");
- const {data,error}=await client.rpc("restore_business_backup",{p_business_id:activeBusinessId,p_backup:backup});
+ const {data,error}=await client.rpc("restore_business_backup",{p_business_id:restoreBusinessId,p_backup:backup});
  if(error){
   console.error("Backup restore result is uncertain; uploaded images are retained to avoid deleting files that may now be referenced by restored products.",error);
   return message("globalMessage","تعذر تأكيد نتيجة الاستعادة من الخادم. احتفظنا بالصور المرفوعة لتجنب حذف صور قد تكون ارتبطت بمنتجات تمت استعادتها. لا تعِد المحاولة الآن؛ أعد تحميل النشاط وتحقق من وجود البيانات والصور أولًا، وإذا لم تكتمل الاستعادة نراجع الملفات المؤقتة بعد التأكد.");
  }
+ if(!data||data.restored!==true||data.business_id!==restoreBusinessId){
+  console.error("Backup restore RPC returned no explicit success confirmation or a mismatched business id.",data);
+  return message("globalMessage","لم يُرجع الخادم تأكيدًا صريحًا بنجاح الاستعادة. احتفظنا بالصور المرفوعة احتياطيًا، ولا تعِد المحاولة الآن؛ تحقّق من بيانات النشاط قبل أي محاولة أخرى.");
+ }
  $("backupFile").value="";
+ if(activeBusinessId!==restoreBusinessId){
+  return message("globalMessage","تمت الاستعادة بنجاح للنشاط الذي كان محددًا عند بدء العملية، لكن النشاط الحالي تغيّر أثناء التنفيذ. اختر النشاط المستعاد أو أعد تحميل التطبيق للتحقق من البيانات والصور.");
+ }
  message("globalMessage","تمت استعادة البيانات والصور. جارٍ تحديث الواجهة...");
  await loadWorkspace();
 }
